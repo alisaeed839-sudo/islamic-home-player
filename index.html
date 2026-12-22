@@ -1,59 +1,117 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Islamic Home Player</title>
-    <style>
-        html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
-    </style>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Athan+TV Player</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body,#player,iframe{width:100%;height:100%;background:#000;overflow:hidden;border:0;display:block}
+</style>
 </head>
 <body>
-    <iframe id="yt" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen" allowfullscreen style="position:fixed;top:0;left:0;width:100%;height:100%;border:0;background:#000;"></iframe>
-    <script type="text/javascript">
-        (function () {
-            var PARAMS = 'autoplay=1&rel=0&playsinline=1&enablejsapi=1&vq=hd1080&origin=https%3A%2F%2Falisaeed839-sudo.github.io';
-            var search = window.location.search || '';
-            var yt = document.getElementById('yt');
+<div id="player"></div>
+<script>
+(function(){
+  'use strict';
+  function getParam(name){
+    var q=window.location.search.substring(1).split('&'),i,p;
+    for(i=0;i<q.length;i++){
+      p=q[i].split('=');
+      if(decodeURIComponent(p[0]||'')===name){return decodeURIComponent(p[1]||'');}
+    }
+    return '';
+  }
+  var vid=getParam('v').replace(/[^a-zA-Z0-9_-]/g,'');
+  var player=null;
+  var ready=false;
 
-            function getParam(name) {
-                var query = search.charAt(0) === '?' ? search.substring(1) : search;
-                var parts = query.split('&');
-                var i, pair;
-                for (i = 0; i < parts.length; i++) {
-                    pair = parts[i].split('=');
-                    if (decodeURIComponent(pair[0]) === name) {
-                        try { return decodeURIComponent((pair[1] || '').replace(/\+/g, ' ')); } catch (e) { return pair[1] || ''; }
-                    }
-                }
-                return '';
-            }
+  function postState(){
+    if(!player||!ready){return;}
+    try{
+      var cur=typeof player.getCurrentTime==='function'?player.getCurrentTime():0;
+      var dur=typeof player.getDuration==='function'?player.getDuration():0;
+      var st=typeof player.getPlayerState==='function'?player.getPlayerState():-1;
+      window.parent.postMessage(JSON.stringify({
+        type:'ytState',
+        currentTime:cur||0,
+        duration:dur||0,
+        state:st
+      }),'*');
+    }catch(e){}
+  }
 
-            var v = getParam('v');
-            var channel = getParam('channel');
-            if (v) {
-                yt.src = 'https://www.youtube.com/embed/' + encodeURIComponent(v) + '?' + PARAMS;
-            } else if (channel) {
-                yt.src = 'https://www.youtube.com/embed/live_stream?channel=' + encodeURIComponent(channel) + '&' + PARAMS;
-            }
+  setInterval(postState,500);
 
-            window.addEventListener('message', function (event) {
-                var data = event.data;
-                var parsed;
-                if (!data || event.source === (yt && yt.contentWindow)) { return; }
-                if (typeof data === 'string') {
-                    try { parsed = JSON.parse(data); } catch (e) { return; }
-                } else {
-                    parsed = data;
-                }
-                if (!parsed || parsed.event !== 'command') { return; }
-                if (!yt || !yt.contentWindow) { return; }
-                try {
-                    yt.contentWindow.postMessage(typeof data === 'string' ? data : JSON.stringify(parsed), '*');
-                } catch (e2) { }
-            }, false);
-        })();
-    </script>
+  window.onYouTubeIframeAPIReady=function(){
+    if(!vid){return;}
+    player=new YT.Player('player',{
+      width:'100%',
+      height:'100%',
+      videoId:vid,
+      playerVars:{
+        autoplay:1,
+        controls:0,
+        rel:0,
+        modestbranding:1,
+        playsinline:1,
+        iv_load_policy:3,
+        fs:0,
+        disablekb:1,
+        enablejsapi:1,
+        origin:window.location.origin
+      },
+      events:{
+        onReady:function(ev){
+          ready=true;
+          try{ev.target.playVideo();}catch(e){}
+          postState();
+        },
+        onStateChange:function(){
+          postState();
+        }
+      }
+    });
+  };
+
+  window.addEventListener('message',function(ev){
+    var msg=ev.data;
+    if(typeof msg==='string'){
+      try{msg=JSON.parse(msg);}catch(e){return;}
+    }
+    if(!msg||!player||!ready){return;}
+    var cmd=msg.cmd||msg.func||'';
+    try{
+      if(cmd==='togglePlay'){
+        var st=player.getPlayerState();
+        if(st===1){player.pauseVideo();}else{player.playVideo();}
+      }else if(cmd==='playVideo'){
+        player.playVideo();
+      }else if(cmd==='pauseVideo'){
+        player.pauseVideo();
+      }else if(cmd==='seekBy'){
+        var delta=Number(msg.delta)||0;
+        var cur=player.getCurrentTime()||0;
+        var dur=player.getDuration()||0;
+        var target=cur+delta;
+        if(target<0){target=0;}
+        if(dur>0&&target>dur-1){target=Math.max(0,dur-1);}
+        player.seekTo(target,true);
+      }else if(cmd==='seekTo'){
+        var t=Number(msg.time)||0;
+        if(t<0){t=0;}
+        player.seekTo(t,true);
+      }
+      setTimeout(postState,120);
+    }catch(e){}
+  });
+
+  if(vid){
+    var tag=document.createElement('script');
+    tag.src='https://www.youtube.com/iframe_api';
+    document.head.appendChild(tag);
+  }
+})();
+<\/script>
 </body>
 </html>
