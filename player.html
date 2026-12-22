@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Islamic Home Player</title>
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+    </style>
+</head>
+<body>
+    <iframe id="yt" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen" allowfullscreen style="position:fixed;top:0;left:0;width:100%;height:100%;border:0;background:#000;"></iframe>
+    <script type="text/javascript">
+        (function () {
+            var PARAMS = 'autoplay=1&rel=0&playsinline=1&enablejsapi=1&vq=hd1080&origin=https%3A%2F%2Falisaeed839-sudo.github.io';
+            var search = window.location.search || '';
+            var yt = document.getElementById('yt');
+
+            function getParam(name) {
+                var query = search.charAt(0) === '?' ? search.substring(1) : search;
+                var parts = query.split('&');
+                var i, pair;
+                for (i = 0; i < parts.length; i++) {
+                    pair = parts[i].split('=');
+                    if (decodeURIComponent(pair[0]) === name) {
+                        try { return decodeURIComponent((pair[1] || '').replace(/\+/g, ' ')); } catch (e) { return pair[1] || ''; }
+                    }
+                }
+                return '';
+            }
+
+            var v = getParam('v');
+            var channel = getParam('channel');
+            if (v) {
+                yt.src = 'https://www.youtube.com/embed/' + encodeURIComponent(v) + '?' + PARAMS;
+            } else if (channel) {
+                yt.src = 'https://www.youtube.com/embed/live_stream?channel=' + encodeURIComponent(channel) + '&' + PARAMS;
+            }
+
+            window.addEventListener('message', function (event) {
+                var data = event.data;
+                var parsed;
+                if (!data || event.source === (yt && yt.contentWindow)) { return; }
+                if (typeof data === 'string') {
+                    try { parsed = JSON.parse(data); } catch (e) { return; }
+                } else {
+                    parsed = data;
+                }
+                if (!parsed || parsed.event !== 'command') { return; }
+                if (!yt || !yt.contentWindow) { return; }
+                try {
+                    yt.contentWindow.postMessage(typeof data === 'string' ? data : JSON.stringify(parsed), '*');
+                } catch (e2) { }
+            }, false);
+        })();
+    </script>
+</body>
+</html>
