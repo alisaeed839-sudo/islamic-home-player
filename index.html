@@ -62,6 +62,9 @@
 <body>
     <iframe id="yt" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen" allowfullscreen style="position:fixed;top:0;left:0;width:100%;height:100%;border:0;background:#000;"></iframe>
     <div id="deenLoader"><div id="deenLoaderInner"><div class="deen-ring"></div><div class="deen-load-text">Loading...</div></div></div>
+    <div id="lcShield" style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:15;background:transparent;"></div>
+    <div id="lcMaskTop" style="position:fixed;top:0;left:0;width:100%;height:13.5%;z-index:16;background:#000;pointer-events:none;"></div>
+    <div id="lcMaskBottom" style="position:fixed;bottom:0;left:0;width:100%;height:13.5%;z-index:16;background:#000;pointer-events:none;"></div>
     <div class="lc-top" id="lcTop"><div class="lc-eyebrow" id="lcEyebrow"></div><div class="lc-title" id="lcTitle"></div></div>
     <div class="lc-bar" id="lcBar">
         <div class="lc-track"><div class="lc-fill" id="lcFill"></div><div class="lc-dot" id="lcDot"></div></div>
@@ -79,6 +82,7 @@
             var search = window.location.search || '';
             var yt = document.getElementById('yt');
             var state = { currentTime: 0, duration: 0, playerState: -1 };
+            var endedSent = false;
             var loader = document.getElementById('deenLoader');
             var loaderDone = false;
             function hideLoader() {
@@ -120,7 +124,8 @@
             var v = getParam('v').replace(/[^a-zA-Z0-9_-]/g, '');
             var channel = getParam('channel').replace(/[^a-zA-Z0-9_-]/g, '');
             if (v) {
-                yt.src = 'https://www.youtube.com/embed/' + encodeURIComponent(v) + '?' + PARAMS;
+                var startAt = parseInt(getParam('start'), 10) || 0;
+                yt.src = 'https://www.youtube.com/embed/' + encodeURIComponent(v) + '?' + PARAMS + (startAt > 0 ? '&start=' + startAt : '');
             } else if (channel) {
                 yt.src = 'https://www.youtube.com/embed/live_stream?channel=' + encodeURIComponent(channel) + '&' + PARAMS;
             }
@@ -154,6 +159,10 @@
                         if (typeof parsed.info.playerState === 'number') { state.playerState = parsed.info.playerState; }
                         if (state.playerState === 1 || state.currentTime > 0) { hideLoader(); }
                         postParentState();
+                        if (state.playerState === 0 && !endedSent) {
+                            endedSent = true;
+                            try { window.parent.postMessage(JSON.stringify({ type: 'ended' }), '*'); } catch (e2) { }
+                        } else if (state.playerState === 1) { endedSent = false; }
                     } else if (parsed.event === 'onReady') {
                         subscribeYT();
                     }
