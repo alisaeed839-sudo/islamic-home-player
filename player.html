@@ -32,11 +32,46 @@
         .deen-load-text { color: #D4AF37; font-size: 30px; letter-spacing: 2px; }
         @-webkit-keyframes deenSpin { from { -webkit-transform: rotate(0deg); } to { -webkit-transform: rotate(360deg); } }
         @keyframes deenSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        .lc-top { position: fixed; left: 0; right: 0; top: 0; padding: 56px 72px 120px; z-index: 20; pointer-events: none;
+            background: -webkit-linear-gradient(top, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.42) 55%, rgba(0,0,0,0) 100%);
+            background: linear-gradient(180deg, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.42) 55%, rgba(0,0,0,0) 100%);
+            -webkit-transition: opacity 0.3s ease; transition: opacity 0.3s ease;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+        .lc-eyebrow { color: #E8B15A; font-size: 26px; font-weight: 600; margin-bottom: 8px; }
+        .lc-title { color: #fff; font-size: 52px; font-weight: 700; line-height: 1.15; }
+        .lc-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 140px 72px 48px; z-index: 21;
+            background: -webkit-linear-gradient(top, rgba(0,0,0,0) 0%, rgba(0,0,0,0.62) 45%, rgba(0,0,0,0.9) 100%);
+            background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.62) 45%, rgba(0,0,0,0.9) 100%);
+            -webkit-transition: opacity 0.3s ease; transition: opacity 0.3s ease;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+        .lc-hidden { opacity: 0; pointer-events: none; }
+        .lc-track { position: relative; height: 8px; background: rgba(255,255,255,0.22); border-radius: 6px; margin: 10px 0 18px; }
+        .lc-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: #E8A33D; border-radius: 6px; }
+        .lc-dot { position: absolute; top: 50%; left: 0%; width: 24px; height: 24px; margin-left: -12px; margin-top: -12px; border-radius: 50%; background: #F2B35A; }
+        .lc-times { position: relative; height: 40px; margin-bottom: 26px; font-size: 26px; color: #E6E2D8; }
+        .lc-cur { position: absolute; left: 0; top: 0; } .lc-rem { position: absolute; right: 0; top: 0; }
+        .lc-mid { display: block; text-align: center; color: #B9B6AE; font-size: 25px; }
+        .lc-ctrls button { display: inline-block; vertical-align: middle; margin: 0 18px 0 0; padding: 0; border: 3px solid transparent; cursor: pointer; text-align: center; }
+        .lc-play { width: 84px; height: 84px; border-radius: 50%; background: #fff; }
+        .lc-round { width: 72px; height: 72px; border-radius: 50%; background: rgba(255,255,255,0.12); }
+        .lc-ctrls svg { vertical-align: middle; }
+        body.lc-off .lc-top, body.lc-off .lc-bar { display: none; }
     </style>
 </head>
 <body>
     <iframe id="yt" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen" allowfullscreen style="position:fixed;top:0;left:0;width:100%;height:100%;border:0;background:#000;"></iframe>
     <div id="deenLoader"><div id="deenLoaderInner"><div class="deen-ring"></div><div class="deen-load-text">Loading...</div></div></div>
+    <div class="lc-top" id="lcTop"><div class="lc-eyebrow" id="lcEyebrow"></div><div class="lc-title" id="lcTitle"></div></div>
+    <div class="lc-bar" id="lcBar">
+        <div class="lc-track"><div class="lc-fill" id="lcFill"></div><div class="lc-dot" id="lcDot"></div></div>
+        <div class="lc-times"><span class="lc-cur" id="lcCur">00:00</span><span class="lc-mid" id="lcMid"></span><span class="lc-rem" id="lcRem">-00:00</span></div>
+        <div class="lc-ctrls">
+            <button type="button" class="lc-play" id="lcPlay" aria-label="Play/Pause"><svg viewBox="0 0 24 24" width="30" height="30"><rect x="6" y="5" width="4" height="14" rx="1" fill="#111"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#111"/></svg></button>
+            <button type="button" class="lc-round" id="lcRw" aria-label="Rewind 10 seconds"><svg viewBox="0 0 48 48" width="40" height="40"><path d="M24 10a14 14 0 1 1-13.2 9.4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M6 9l5 1.5L9.5 16z" fill="#fff"/><text x="24" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="Arial, sans-serif">10</text></svg></button>
+            <button type="button" class="lc-round" id="lcFf" aria-label="Forward 10 seconds"><svg viewBox="0 0 48 48" width="40" height="40"><path d="M24 10a14 14 0 1 0 13.2 9.4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M42 9l-5 1.5L38.5 16z" fill="#fff"/><text x="24" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="Arial, sans-serif">10</text></svg></button>
+        </div>
+    </div>
     <script type="text/javascript">
         (function () {
             'use strict';
@@ -157,6 +192,73 @@
                     postParentState();
                 }
             }, false);
+
+            /* Lantern Coast chrome (standalone only; the Deen app passes chrome=0 and draws its own) */
+            var lcOff = getParam('chrome') === '0';
+            if (lcOff) { document.body.className += ' lc-off'; }
+            (function () {
+                var series = getParam('series'), ep = getParam('ep'), title = getParam('title'), speaker = getParam('speaker');
+                document.getElementById('lcEyebrow').textContent = series ? (series + (ep ? ' · ' + ep : '')) : (ep || 'Deen');
+                document.getElementById('lcTitle').textContent = title || series || '';
+                document.getElementById('lcMid').textContent = speaker || series || '';
+            })();
+            var lcTimer = null;
+            function fmtLc(sec) {
+                sec = Math.max(0, Math.floor(Number(sec) || 0));
+                var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60;
+                function p(n) { return (n < 10 ? '0' : '') + n; }
+                return h > 0 ? h + ':' + p(m) + ':' + p(x) : p(m) + ':' + p(x);
+            }
+            function updateLc() {
+                if (lcOff) { return; }
+                var pct = state.duration > 0 ? Math.max(0, Math.min(100, state.currentTime / state.duration * 100)) : 0;
+                document.getElementById('lcFill').style.width = pct.toFixed(2) + '%';
+                document.getElementById('lcDot').style.left = pct.toFixed(2) + '%';
+                document.getElementById('lcCur').textContent = fmtLc(state.currentTime);
+                document.getElementById('lcRem').textContent = '-' + fmtLc(Math.max(0, state.duration - state.currentTime));
+                document.getElementById('lcPlay').innerHTML = state.playerState === 1
+                    ? '<svg viewBox="0 0 24 24" width="30" height="30"><rect x="6" y="5" width="4" height="14" rx="1" fill="#111"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#111"/></svg>'
+                    : '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5v14l11-7z" fill="#111"/></svg>';
+            }
+            function showLc() {
+                if (lcOff) { return; }
+                document.getElementById('lcTop').className = 'lc-top';
+                document.getElementById('lcBar').className = 'lc-bar';
+                if (lcTimer) { clearTimeout(lcTimer); }
+                lcTimer = setTimeout(function () {
+                    if (state.playerState === 1) {
+                        document.getElementById('lcTop').className = 'lc-top lc-hidden';
+                        document.getElementById('lcBar').className = 'lc-bar lc-hidden';
+                    }
+                }, 4000);
+            }
+            function lcToggle() {
+                if (state.playerState === 1) { sendYT({ event: 'command', func: 'pauseVideo', args: [] }); state.playerState = 2; }
+                else { sendYT({ event: 'command', func: 'playVideo', args: [] }); state.playerState = 1; }
+                postParentState(); updateLc(); showLc();
+            }
+            function lcSeek(delta) {
+                var target = state.currentTime + delta;
+                if (target < 0) { target = 0; }
+                if (state.duration > 0 && target > state.duration - 1) { target = Math.max(0, state.duration - 1); }
+                state.currentTime = target;
+                sendYT({ event: 'command', func: 'seekTo', args: [target, true] });
+                updateLc(); showLc();
+            }
+            document.getElementById('lcPlay').addEventListener('click', lcToggle);
+            document.getElementById('lcRw').addEventListener('click', function () { lcSeek(-10); });
+            document.getElementById('lcFf').addEventListener('click', function () { lcSeek(10); });
+            document.addEventListener('mousemove', showLc);
+            document.addEventListener('keydown', function (e) {
+                var k = e.keyCode;
+                if (lcOff) { return; }
+                showLc();
+                if (k === 37) { lcSeek(-10); }
+                else if (k === 39) { lcSeek(10); }
+                else if (k === 13 || k === 32) { lcToggle(); }
+            });
+            setInterval(updateLc, 500);
+            showLc();
         })();
     </script>
 </body>
