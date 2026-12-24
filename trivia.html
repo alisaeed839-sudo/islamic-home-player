@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deen Trivia · Family Players</title>
+<style>
+  body { margin: 0; font-family: -apple-system, Segoe UI, Roboto, sans-serif; background: linear-gradient(180deg,#1c0f33,#7a2d3e 55%,#e8893a); color: #fff3df; min-height: 100vh; }
+  main { max-width: 560px; margin: 0 auto; padding: 18px 14px 40px; }
+  h1 { font-size: 24px; text-align: center; margin: 8px 0 4px; }
+  p.sub { text-align: center; opacity: .85; margin: 0 0 14px; font-size: 14px; }
+  .player { background: rgba(28,16,12,.84); border: 1px solid rgba(245,185,66,.6); border-radius: 16px; padding: 12px; margin: 12px 0; }
+  .row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  .cur { width: 54px; height: 54px; border-radius: 50%; overflow: hidden; border: 3px solid #f5b942; margin-right: 10px; -webkit-flex: none; flex: none; }
+  .cur svg, .av svg { width: 100%; height: 100%; display: block; }
+  input { -webkit-flex: 1; flex: 1; font-size: 18px; padding: 10px; border-radius: 10px; border: 1px solid #f5b942; background: rgba(0,0,0,.3); color: #fff; min-width: 0; }
+  .rm { margin-left: 8px; background: none; border: 1px solid rgba(255,255,255,.4); color: #fff; border-radius: 8px; padding: 8px; }
+  .gt { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #f5b942; margin: 8px 0 4px; }
+  .avs { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+  .av { width: 52px; height: 52px; border-radius: 50%; overflow: hidden; margin: 4px; border: 3px solid transparent; padding: 0; background: none; }
+  .av.on { border-color: #fff3cf; box-shadow: 0 0 12px rgba(245,185,66,.9); }
+  button.big { display: block; width: 100%; margin: 12px 0; padding: 14px; font-size: 18px; border-radius: 14px; border: 0; font-weight: 700; }
+  #add { background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(245,185,66,.6); }
+  #make { background: linear-gradient(90deg,#c8781e,#f5b942); color: #2a1406; }
+  #out { display: none; background: rgba(28,16,12,.9); border: 2px solid #f5b942; border-radius: 16px; padding: 14px; text-align: center; }
+  #code { font-size: 20px; word-break: break-all; padding: 10px; background: #000; border-radius: 10px; margin: 8px 0; -webkit-user-select: all; user-select: all; }
+  .err { color: #ffd0c0; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+
+<section id="live" style="display:none">
+  <div class="livecard">
+    <div id="liveStatus" class="livestatus">Connecting to TV…</div>
+    <div id="joinBox">
+      <div class="row"><div class="cur" id="meAv"></div><input id="meName" maxlength="14" placeholder="Your name"></div>
+      <div class="gt">Pick your avatar</div>
+      <div class="avs" id="meAvs"></div>
+      <button class="big" id="joinBtn">Join the game</button>
+      <div class="gt">Or tap your name on the TV list</div>
+      <div id="roster" class="roster"></div>
+    </div>
+    <div id="playBox" style="display:none">
+      <div id="who" class="who"></div>
+      <div id="qText" class="qtext">Waiting for the next question…</div>
+      <div class="buzzgrid" id="buzz">
+        <button class="bz a" data-c="0"><b>A</b><span></span></button>
+        <button class="bz b" data-c="1"><b>B</b><span></span></button>
+        <button class="bz c" data-c="2"><b>C</b><span></span></button>
+        <button class="bz d" data-c="3"><b>D</b><span></span></button>
+      </div>
+      <div id="sent" class="sent"></div>
+    </div>
+  </div>
+</section>
+<style>
+  .livecard { background: rgba(28,16,12,.84); border: 2px solid rgba(245,185,66,.7); border-radius: 18px; padding: 14px; margin: 0 0 18px; }
+  .livestatus { text-align: center; font-weight: 700; color: #f5b942; margin-bottom: 8px; }
+  .who { text-align: center; font-size: 15px; opacity: .9; }
+  .qtext { text-align: center; font-size: 19px; font-weight: 700; margin: 10px 0 12px; }
+  .buzzgrid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+  .bz { width: calc(50% - 8px); margin: 4px; min-height: 96px; border: 0; border-radius: 16px; color: #fff; font-size: 18px; font-weight: 700; text-align: left; padding: 12px; }
+  .bz b { display: inline-block; width: 32px; height: 32px; line-height: 32px; text-align: center; border-radius: 50%; background: rgba(255,255,255,.25); margin-right: 8px; }
+  .bz.a { background: #2a2f8f; } .bz.b { background: #c9821f; } .bz.c { background: #0f7a78; } .bz.d { background: #b4472a; }
+  .bz:disabled { opacity: .45; }
+  .bz.picked { outline: 4px solid #fff3cf; }
+  .sent { text-align: center; margin-top: 8px; min-height: 22px; }
+  .roster button { margin: 4px; padding: 8px 14px; border-radius: 999px; border: 1px solid #f5b942; background: rgba(255,255,255,.12); color: #fff; font-size: 15px; }
+  .roster button.on { background: #f5b942; color: #2a1406; }
+  h2.sep { text-align: center; font-size: 16px; opacity: .8; margin: 8px 0; }
+</style>
+  <h1>Deen Trivia · Family Players</h1>
+  <p class="sub">Enter 2–12 player names, tap an avatar for each player, then create the code and type it on the TV.</p>
+  <div id="players"></div>
+  <button class="big" id="add">+ Add player</button>
+  <button class="big" id="make">Create transfer code</button>
+  <div class="err" id="err"></div>
+  <div id="out"><div>Your transfer code:</div><div id="code"></div><div style="font-size:13px;opacity:.85">On the TV: Family Scoreboard → “Enter phone transfer code” → type this code → OK.</div></div>
+</main>
+<div id="svgs" style="display:none"></div>
+<script>
+(function () {
+  var MAX = 12, players = [{name:'', av:1},{name:'', av:2}], host = document.getElementById('players');
+  var svgs = {};
+  for (var i = 1; i <= 16; i++) { svgs[i] = '<img src="img/trivia-avatars/av-' + i + '.jpg" alt="" style="width:100%;height:100%;object-fit:cover;display:block">'; }
+  var labels = [{"id": 1, "group": "people", "label": "Boy in white kufi"}, {"id": 2, "group": "people", "label": "Girl in pink hijab"}, {"id": 3, "group": "people", "label": "Boy in green kufi"}, {"id": 4, "group": "people", "label": "Girl in teal hijab"}, {"id": 5, "group": "people", "label": "Man with beard & kufi"}, {"id": 6, "group": "people", "label": "Woman in emerald hijab"}, {"id": 7, "group": "people", "label": "Grandfather"}, {"id": 8, "group": "people", "label": "Grandmother"}, {"id": 9, "group": "animals", "label": "Friendly Camel"}, {"id": 10, "group": "animals", "label": "Hoopoe Bird"}, {"id": 11, "group": "animals", "label": "Noble Lion"}, {"id": 12, "group": "animals", "label": "Arabian Horse"}, {"id": 13, "group": "animals", "label": "Cute Honeybee"}, {"id": 14, "group": "animals", "label": "Gentle Whale"}, {"id": 15, "group": "animals", "label": "Golden Falcon"}, {"id": 16, "group": "animals", "label": "White Dove"}];
+  function render() {
+    host.innerHTML = '';
+    players.forEach(function (p, idx) {
+      var box = document.createElement('div'); box.className = 'player';
+      var row = document.createElement('div'); row.className = 'row';
+      var cur = document.createElement('div'); cur.className = 'cur'; cur.innerHTML = svgs[p.av] || '';
+      var inp = document.createElement('input'); inp.placeholder = 'Player ' + (idx + 1) + ' name'; inp.maxLength = 14; inp.value = p.name;
+      inp.oninput = function () { p.name = inp.value; };
+      row.appendChild(cur); row.appendChild(inp);
+      if (players.length > 2) { var rm = document.createElement('button'); rm.className = 'rm'; rm.textContent = '✕'; rm.onclick = function () { players.splice(idx, 1); render(); }; row.appendChild(rm); }
+      box.appendChild(row);
+      [['people','People'],['animals','Animals']].forEach(function (g) {
+        var t = document.createElement('div'); t.className = 'gt'; t.textContent = g[1]; box.appendChild(t);
+        var wrap = document.createElement('div'); wrap.className = 'avs';
+        labels.forEach(function (L) {
+          if (L.group !== g[0]) return;
+          var b = document.createElement('button'); b.className = 'av' + (p.av === L.id ? ' on' : ''); b.innerHTML = svgs[L.id] || ''; b.title = L.label; b.setAttribute('aria-label', L.label);
+          b.onclick = function () { p.av = L.id; render(); };
+          wrap.appendChild(b);
+        });
+        box.appendChild(wrap);
+      });
+      host.appendChild(box);
+    });
+    document.getElementById('add').style.display = players.length >= MAX ? 'none' : 'block';
+  }
+  document.getElementById('add').onclick = function () { if (players.length < MAX) { players.push({name:'', av:(players.length % 16) + 1}); render(); } };
+  document.getElementById('make').onclick = function () {
+    var err = document.getElementById('err'); err.textContent = '';
+    var parts = [];
+    players.forEach(function (p, i) { var n = (p.name || '').replace(/[|,:\s]+/g, ' ').replace(/^\s+|\s+$/g, '').slice(0, 14) || ('Player ' + (i + 1)); parts.push(n + ':' + p.av); });
+    if (parts.length < 2) { err.textContent = 'Add at least 2 players.'; return; }
+    var txt = parts.slice(0, MAX).join(',');
+    var code = btoa(unescape(encodeURIComponent(txt))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    document.getElementById('code').textContent = code;
+    document.getElementById('out').style.display = 'block';
+  };
+  render();
+})();
+</script>
+<script>
+/* Tiny MQTT 3.1.1 over secure WebSocket client (ES5) for the Deen Trivia phone buzzer.
+   Brokers: public, zero-auth, browser-friendly (ntfy.sh refuses browser publishes with HTTP 403). */
+window.DeenBus = function (onMsg, onStatus) {
+    var BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+    var ws = null, bi = 0, ready = false, subs = [], closed = false, pingT = null, retryT = null, pktId = 1, fails = 0;
+    function utf8(s) {
+        var out = [], i, c;
+        s = unescape(encodeURIComponent(s));
+        for (i = 0; i < s.length; i++) { out.push(s.charCodeAt(i) & 255); }
+        return out;
+    }
+    function unutf8(bytes) {
+        var s = '', i;
+        for (i = 0; i < bytes.length; i++) { s += String.fromCharCode(bytes[i]); }
+        try { return decodeURIComponent(escape(s)); } catch (e) { return s; }
+    }
+    function str(s) { var b = utf8(s); return [(b.length >> 8) & 255, b.length & 255].concat(b); }
+    function rl(n) { var o = []; do { var d = n % 128; n = Math.floor(n / 128); if (n > 0) { d |= 128; } o.push(d); } while (n > 0); return o; }
+    function sendPkt(h, body) {
+        if (!ws || ws.readyState !== 1) { return false; }
+        var a = [h].concat(rl(body.length), body);
+        try { ws.send(new Uint8Array(a).buffer); return true; } catch (e) { return false; }
+    }
+    function doSub(t) { var id = pktId++ & 0xffff; sendPkt(0x82, [(id >> 8) & 255, id & 255].concat(str(t), [0])); }
+    function connect() {
+        if (closed) { return; }
+        var url = BROKERS[bi % BROKERS.length];
+        try { ws = new WebSocket(url, 'mqtt'); } catch (e) { schedule(); return; }
+        ws.binaryType = 'arraybuffer';
+        var myWs = ws;
+        ws.onopen = function () {
+            var cid = 'deen' + Math.random().toString(36).slice(2, 12);
+            sendPkt(0x10, str('MQTT').concat([4, 2, 0, 45], str(cid)));
+        };
+        ws.onmessage = function (ev) {
+            if (myWs !== ws) { return; }
+            var d = new Uint8Array(ev.data), p = 0, type, mult = 1, len = 0, b, start;
+            while (p < d.length) {
+                type = d[p] >> 4; p++; mult = 1; len = 0;
+                do { b = d[p++]; len += (b & 127) * mult; mult *= 128; } while ((b & 128) && p < d.length);
+                start = p;
+                if (type === 2) {
+                    ready = true; fails = 0;
+                    for (var i = 0; i < subs.length; i++) { doSub(subs[i]); }
+                    if (pingT) { clearInterval(pingT); }
+                    pingT = setInterval(function () { sendPkt(0xC0, []); }, 25000);
+                    if (onStatus) { onStatus(true); }
+                } else if (type === 3) {
+                    var tl = (d[p] << 8) | d[p + 1];
+                    var topic = unutf8(d.subarray(p + 2, p + 2 + tl));
+                    var qos = (d[start - len - 1] >> 1) & 3;
+                    var off = p + 2 + tl + (qos > 0 ? 2 : 0);
+                    var payload = unutf8(d.subarray(off, start + len));
+                    try { onMsg(JSON.parse(payload), topic); } catch (e) { }
+                }
+                p = start + len;
+            }
+        };
+        ws.onclose = function () {
+            if (myWs !== ws) { return; }
+            var was = ready; ready = false;
+            if (pingT) { clearInterval(pingT); pingT = null; }
+            if (was || fails++ > 0) { bi++; }
+            if (onStatus) { onStatus(false); }
+            schedule();
+        };
+        ws.onerror = function () { };
+    }
+    function schedule() {
+        if (closed || retryT) { return; }
+        retryT = setTimeout(function () { retryT = null; connect(); }, 2500);
+        bi++;
+    }
+    connect();
+    return {
+        sub: function (t) { if (subs.indexOf(t) < 0) { subs.push(t); } if (ready) { doSub(t); } },
+        pub: function (t, obj, retain) { return ready && sendPkt(retain ? 0x31 : 0x30, str(t).concat(utf8(JSON.stringify(obj)))); },
+        ok: function () { return ready; },
+        close: function () { closed = true; if (retryT) { clearTimeout(retryT); retryT = null; } if (pingT) { clearInterval(pingT); } try { if (ws) { ws.onclose = null; ws.close(); } } catch (e) { } ready = false; }
+    };
+};
+</script>
+<script>
+(function () {
+  var bus = null, base = '';
+  var room = '';
+  try { room = (new URLSearchParams(location.search).get('r') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); } catch (e) { room = ''; }
+  if (!room) { return; }
+  base = 'deen-trivia-356/' + room.toLowerCase();
+  var pid = '';
+  try { pid = localStorage.getItem('deen_buzz_pid') || ''; } catch (e) { }
+  if (!pid) { pid = 'p' + Math.random().toString(36).slice(2, 10); try { localStorage.setItem('deen_buzz_pid', pid); } catch (e) { } }
+  var me = { name: '', av: 1, idx: -1 }, joined = false, curQ = -1, answeredQ = -1, since = String(Math.floor(Date.now() / 1000) - 30), state = null;
+  var live = document.getElementById('live'); live.style.display = 'block';
+  var sep = document.createElement('h2'); sep.className = 'sep'; sep.textContent = 'Or create a transfer code for player names:';
+  live.parentNode.insertBefore(sep, live.nextSibling);
+  var svgs = {}; for (var i = 1; i <= 16; i++) { svgs[i] = '<img src="img/trivia-avatars/av-' + i + '.jpg" alt="" style="width:100%;height:100%;object-fit:cover;display:block">'; }
+  function $(id) { return document.getElementById(id); }
+  function status(s) { $('liveStatus').textContent = s; }
+  function renderAvs() {
+    var host = $('meAvs'); host.innerHTML = '';
+    $('meAv').innerHTML = svgs[me.av];
+    for (var k = 1; k <= 16; k++) { (function (k) { var b = document.createElement('button'); b.className = 'av' + (me.av === k ? ' on' : ''); b.innerHTML = svgs[k]; b.onclick = function () { me.av = k; renderAvs(); }; host.appendChild(b); })(k); }
+  }
+  function post(obj, cb) {
+    obj.from = 'phone'; obj.pid = pid;
+    var ok = false;
+    try { ok = !!(bus && bus.pub(base + '/phone', obj, false)); } catch (e) { ok = false; }
+    if (cb) { setTimeout(function () { cb(ok); }, 50); }
+  }
+  function renderRoster() {
+    var host = $('roster'); host.innerHTML = '';
+    if (!state || !state.players) { return; }
+    state.players.forEach(function (p, idx) {
+      var b = document.createElement('button'); b.textContent = p.n + (state.mode === 'teams' ? (p.team === 1 ? ' · 🏮' : ' · 🌙') : '');
+      if (me.idx === idx) { b.className = 'on'; }
+      b.onclick = function () { me.idx = idx; me.name = p.n; me.av = p.av || 1; joined = true; post({ t: 'join', name: p.n, av: me.av }); showPlay(); };
+      host.appendChild(b);
+    });
+  }
+  function showPlay() {
+    $('joinBox').style.display = 'none'; $('playBox').style.display = 'block';
+    $('who').textContent = '📱 Phone Buzzer · ' + me.name + ' · Room ' + room;
+    renderState();
+  }
+  function renderState() {
+    var btns = document.querySelectorAll('.bz'), k;
+    if (!state) { return; }
+    var canBuzz = state.screen === 'question' && (state.mode === 'family' || state.mode === 'teams');
+    if (state.q) { $('qText').textContent = (state.qi + 1) + '/' + state.total + ' · ' + state.q; } else { $('qText').textContent = state.screen === 'results' ? 'Round complete! Look at the TV podium 🏆' : 'Waiting for the next question…'; }
+    if (state.qi !== curQ) { curQ = state.qi; $('sent').textContent = ''; }
+    for (k = 0; k < btns.length; k++) {
+      btns[k].disabled = !canBuzz || answeredQ === state.qi;
+      var sp = btns[k].querySelector('span'); sp.textContent = state.a ? state.a[k] : '';
+      btns[k].className = btns[k].className.replace(/ ?(picked|right|bad)/g, '');
+      if (state.screen === 'answer' && state.c === k) { btns[k].style.boxShadow = '0 0 0 4px #3ddc84'; } else { btns[k].style.boxShadow = ''; }
+    }
+  }
+  var bz = document.querySelectorAll('.bz');
+  for (var j = 0; j < bz.length; j++) { (function (b) { b.onclick = function () { if (!state || answeredQ === state.qi) { return; } answeredQ = state.qi; b.className += ' picked'; $('sent').textContent = 'Sent! ✔'; renderState(); post({ t: 'ans', q: state.qi, c: parseInt(b.getAttribute('data-c'), 10), name: me.name, p: me.idx }, function (ok) { if (!ok) { $('sent').textContent = 'Could not reach the TV relay. Use the TV remote.'; answeredQ = -1; renderState(); } }); }; })(bz[j]); }
+  $('joinBtn').onclick = function () {
+    var n = ($('meName').value || '').replace(/^\s+|\s+$/g, '').slice(0, 14);
+    if (!n) { status('Please type your name.'); return; }
+    me.name = n; joined = true;
+    post({ t: 'join', name: n, av: me.av }, function (ok) { status(ok ? 'Joined · Phone Buzzer Ready' : 'Relay offline — you can still use the TV remote.'); });
+    showPlay();
+  };
+  function startBus() {
+    try {
+      bus = window.DeenBus(function (d) {
+        if (d && d.from === 'tv' && d.t === 'state') { state = d; if (!joined) { status('Connected to TV · Room ' + room); renderRoster(); } renderState(); }
+      }, function (up) {
+        if (up) { bus.sub(base + '/tv'); if (!state) { status('Connected · Room ' + room + ' · waiting for TV'); } post({ t: 'hello' }); }
+        else { status('Reconnecting to TV…'); }
+      });
+    } catch (e) { status('Live buzzer unavailable. Use the TV remote.'); }
+  }
+  startBus();
+  renderAvs();
+})();
+</script>
+</body>
+</html>
