@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deen · Phone Setup</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: #090B10; color: #F3EFE6; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 22px 16px 60px; }
+  .brand { display: flex; align-items: center; margin-bottom: 6px; }
+  .brand .dot { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #D4AF37; color: #E7C35A; text-align: center; line-height: 30px; font-weight: 700; margin-right: 10px; }
+  h1 { font-size: 24px; margin: 0; color: #E7C35A; letter-spacing: .3px; }
+  .lead { color: #B9B3A6; font-size: 15px; line-height: 1.45; margin: 8px 0 18px; }
+  input[type=search] { width: 100%; font-size: 18px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(212,175,55,.45); background: #11151d; color: #fff; outline: none; }
+  input[type=search]:focus { border-color: #E7C35A; box-shadow: 0 0 0 3px rgba(231,195,90,.2); }
+  .count { color: #8d887c; font-size: 13px; margin: 10px 2px; }
+  .hit { display: block; width: 100%; text-align: left; background: #11151d; border: 1px solid rgba(255,255,255,.06); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; color: inherit; }
+  .hit:active, .hit.sel { border-color: #E7C35A; }
+  .hit .n { font-size: 17px; font-weight: 600; }
+  .hit .c { font-size: 14px; color: #B9B3A6; margin-top: 2px; }
+  .hit .code { float: right; color: #E7C35A; font-weight: 700; font-size: 18px; letter-spacing: 2px; margin-left: 10px; }
+  .result { display: none; margin-top: 18px; background: linear-gradient(180deg, #151922, #0d1017); border: 1px solid rgba(212,175,55,.5); border-radius: 18px; padding: 18px; text-align: center; }
+  .result.show { display: block; }
+  .result .k { color: #D4AF37; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; }
+  .result .big { font-size: 64px; font-weight: 800; letter-spacing: 10px; color: #F6E3A1; margin: 6px 0; font-variant-numeric: tabular-nums; }
+  .result .who { font-size: 17px; }
+  .steps { margin-top: 14px; text-align: left; color: #CFC9BC; font-size: 14px; line-height: 1.6; }
+  .steps b { color: #E7C35A; }
+  .foot { margin-top: 26px; color: #6f6b62; font-size: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><div class="dot">D</div><h1>Deen · Phone Setup</h1></div>
+  <p class="lead">Search your masjid below, then type its 4-digit <b style="color:#E7C35A">Masjid Quick-Code</b> on your TV: <b style="color:#E7C35A">Settings → Phone Setup (QR) → Enter Quick-Code</b>.</p>
+  <input id="q" type="search" placeholder="Masjid, city, or country" autocomplete="off" autocorrect="off" spellcheck="false">
+  <div class="count" id="count">Loading masjid list…</div>
+  <div id="list"></div>
+  <div class="result" id="result">
+    <div class="k">Masjid Quick-Code</div>
+    <div class="big" id="code">0000</div>
+    <div class="who" id="who"></div>
+    <div class="steps">On the TV remote: open <b>Settings</b> → <b>Phone Setup (QR)</b> → <b>Enter Quick-Code</b>, enter these 4 digits, then press <b>OK</b>. The TV switches to this masjid instantly. No account or server needed.</div>
+  </div>
+  <div class="foot">Deen for Samsung TV · Masjidal / MyMasjid directory · 2,805 masjids</div>
+</div>
+<script>
+(function () {
+  var data = [];
+  var q = document.getElementById('q'), list = document.getElementById('list'), count = document.getElementById('count');
+  function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/^\s+|\s+$/g, ''); }
+  function pad4(n) { return (n < 10 ? '000' : n < 100 ? '00' : n < 1000 ? '0' : '') + n; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function render() {
+    var nq = norm(q.value), tokens = nq ? nq.split(' ') : [], out = [], i, hay;
+    for (i = 0; i < data.length; i++) {
+      hay = ' ' + norm(data[i][0]) + ' ' + norm(data[i][1]) + ' ' + norm(data[i][2]) + ' ';
+      var ok = true;
+      for (var t = 0; t < tokens.length; t++) { if (hay.indexOf(tokens[t]) < 0) { ok = false; break; } }
+      if (ok) { out.push(i); }
+      if (out.length >= 60) { break; }
+    }
+    count.textContent = data.length ? (nq ? out.length + (out.length >= 60 ? '+' : '') + ' matches' : data.length.toLocaleString() + ' masjids · type to search') : 'Could not load the masjid list.';
+    var html = '';
+    for (i = 0; i < out.length; i++) {
+      var m = data[out[i]];
+      html += '<button class="hit" data-i="' + out[i] + '"><span class="code">' + pad4(out[i] + 1) + '</span><div class="n">' + esc(m[0]) + '</div><div class="c">' + esc(m[1]) + (m[1] && m[2] ? ', ' : '') + esc(m[2]) + '</div></button>';
+    }
+    list.innerHTML = html;
+  }
+  list.addEventListener('click', function (ev) {
+    var b = ev.target;
+    while (b && b !== list && !(b.getAttribute && b.getAttribute('data-i') !== null)) { b = b.parentNode; }
+    if (!b || b === list) { return; }
+    var i = parseInt(b.getAttribute('data-i'), 10);
+    document.getElementById('code').textContent = pad4(i + 1);
+    document.getElementById('who').textContent = data[i][0] + ' · ' + data[i][1] + ', ' + data[i][2];
+    document.getElementById('result').className = 'result show';
+    try { document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { }
+  });
+  q.addEventListener('input', render);
+  var x = new XMLHttpRequest();
+  x.open('GET', 'masjid-codes.json', true);
+  x.onreadystatechange = function () {
+    if (x.readyState !== 4) { return; }
+    try { data = JSON.parse(x.responseText); } catch (e) { data = []; }
+    render();
+  };
+  x.send();
+})();
+</script>
+</body>
+</html>
